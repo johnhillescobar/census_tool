@@ -11,9 +11,15 @@
   "var_aliases": {},
   "last_geo": null,
   "usage_stats": {
+<<<<<<< Updated upstream
     "total_queries": 65,
     "success_queries": 65,
     "last_query_date": "2026-05-11T22:41:13.097553"
+=======
+    "total_queries": 58,
+    "success_queries": 58,
+    "last_query_date": "2026-05-15T11:35:46.716247"
+>>>>>>> Stashed changes
   },
   "history": [
     {
@@ -187,7 +193,11 @@
       "success": true
     },
     {
+<<<<<<< Updated upstream
       "timestamp": "2026-05-11T20:18:08.186902",
+=======
+      "timestamp": "2026-05-15T11:27:41.078938",
+>>>>>>> Stashed changes
       "user_id": "demo",
       "question": "What's the population of New York City?",
       "intent": {},
@@ -197,9 +207,15 @@
       "success": true
     },
     {
+<<<<<<< Updated upstream
       "timestamp": "2026-05-11T20:19:12.074238",
       "user_id": "demo",
       "question": "What's the median income in Los Angeles County?",
+=======
+      "timestamp": "2026-05-15T11:28:51.499705",
+      "user_id": "demo",
+      "question": "Show me median income trends from 2015 to 2020",
+>>>>>>> Stashed changes
       "intent": {},
       "geo": {},
       "plan_summary": "",
@@ -207,6 +223,7 @@
       "success": true
     },
     {
+<<<<<<< Updated upstream
       "timestamp": "2026-05-11T20:21:05.831229",
       "user_id": "demo",
       "question": "Compare population by county in California",
@@ -268,11 +285,15 @@
     },
     {
       "timestamp": "2026-05-11T22:39:52.947463",
+=======
+      "timestamp": "2026-05-15T11:35:46.715736",
+>>>>>>> Stashed changes
       "user_id": "demo",
       "question": "What's the median income in Los Angeles County?",
       "intent": {},
       "geo": {},
       "plan_summary": "",
+<<<<<<< Updated upstream
       "answer_type": "visual",
       "success": true
     },
@@ -288,4 +309,11 @@
     }
   ],
   "last_updated": "2026-05-11T22:41:13.097553"
+=======
+      "answer_type": "Unknown",
+      "success": true
+    }
+  ],
+  "last_updated": "2026-05-15T11:35:46.716247"
+>>>>>>> Stashed changes
 }
