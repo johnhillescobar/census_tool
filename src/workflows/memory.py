@@ -1,26 +1,35 @@
-from typing import Dict, Any
-from pathlib import Path
-import pandas as pd
 import logging
+from pathlib import Path
+from typing import Any
 
+import pandas as pd
 from langchain_core.runnables import RunnableConfig
 
-from src.state.types import CensusState
-from src.clients import load_json_file, save_json_file
-from src.services import (
-    prune_history_by_age,
-    prune_cache_by_age,
-    build_history_record,
-    update_profile,
-    enforce_retention_policies,
-)
-
 from config import RETENTION_DAYS
+from src.clients import load_json_file, save_json_file
+from src.domain.memory_persistence_contract import (
+    CacheIndexFileV2,
+    UserMemoryFileV2,
+    cache_index_for_state,
+    memory_profile_to_state_profile,
+    migrate_cache_index_file,
+    migrate_user_memory_file,
+)
+from src.domain.strict_json import JsonMap
+from src.services import (
+    build_history_record,
+    enforce_retention_policies,
+    prune_cache_by_age,
+    prune_history_by_age,
+    update_profile,
+)
+from src.state.types import CensusState
+from src.workflows.graph_patch import CensusGraphPatch
 
 logger = logging.getLogger(__name__)
 
 
-def memory_load_node(state: CensusState, config: RunnableConfig) -> Dict[str, Any]:
+def memory_load_node(state: CensusState, config: RunnableConfig) -> dict[str, Any]:
     """Load user profile, history, and cache index"""
 
     # Get user_id from config
@@ -28,10 +37,10 @@ def memory_load_node(state: CensusState, config: RunnableConfig) -> Dict[str, An
 
     if not user_id:
         logger.error("User ID is required")
-        return {
-            "error": "user_id is required in config",
-            "logs": ["memory_load: ERROR - user_id missing"],
-        }
+        return CensusGraphPatch(
+            error="user_id is required in config",
+            logs=["memory_load: ERROR - user_id missing"],
+        ).as_langgraph_update()
 
     logger.info(f"Loading user memory for user_id: {user_id}")
 
@@ -41,50 +50,55 @@ def memory_load_node(state: CensusState, config: RunnableConfig) -> Dict[str, An
 
     # Load user profile and history
     profile_file = memory_dir / f"user_{user_id}.json"
-    profile = load_json_file(profile_file, {})
+    raw_profile = load_json_file(profile_file, {})
 
     # Initialize profile with defaults if empty
-    if not profile:
-        profile = {
-            "user_id": user_id,
-            "default_geo": {},
-            "preferred_dataset": "acs/acs5",
-            "default_year_range": [2012, 2023],
-            "preferred_level": "place",
-            "var_aliases": {},
-        }
+    if raw_profile:
+        profile_doc = migrate_user_memory_file(
+            dict(raw_profile), fallback_user_id=str(user_id)
+        )
+    else:
+        profile_doc = UserMemoryFileV2(user_id=str(user_id))
 
     # Load and prune history
-    history = profile.get("history", [])
+    history = profile_doc.history
     pruned_history = prune_history_by_age(history, RETENTION_DAYS)
 
     if len(history) != len(pruned_history):
         logger.info(f"Pruned {len(history) - len(pruned_history)} old history items")
-        profile["history"] = pruned_history
-        save_json_file(profile_file, profile)
+        profile_doc = profile_doc.model_copy(update={"history": pruned_history})
+        save_json_file(profile_file, profile_doc.model_dump(mode="json"))
 
     # Load and prune cache index
     cache_index_file = memory_dir / f"cache_index_{user_id}.json"
-    cache_index = load_json_file(cache_index_file, {})
-    pruned_cache_index = prune_cache_by_age(cache_index, RETENTION_DAYS)
+    raw_cache_index = load_json_file(cache_index_file, {})
+    cache_index_doc = migrate_cache_index_file(dict(raw_cache_index or {}))
+    pruned_cache_index = prune_cache_by_age(cache_index_doc.entries, RETENTION_DAYS)
 
-    if len(cache_index) != len(pruned_cache_index):
+    if len(cache_index_doc.entries.root) != len(pruned_cache_index.root):
         logger.info(
-            f"Pruned {len(cache_index) - len(pruned_cache_index)} old cache items"
+            "Pruned "
+            f"{len(cache_index_doc.entries.root) - len(pruned_cache_index.root)} "
+            "old cache items"
         )
-        save_json_file(cache_index_file, pruned_cache_index)
+        cache_index_doc = CacheIndexFileV2(entries=pruned_cache_index)
+        save_json_file(cache_index_file, cache_index_doc.model_dump(mode="json"))
 
-    log_entry = f"memory_load: loaded profile for user_{user_id}, {len(pruned_history)} history entries, {len(pruned_cache_index)} cache entries"
+    log_entry = (
+        f"memory_load: loaded profile for user_{user_id}, "
+        f"{len(pruned_history)} history entries, "
+        f"{len(pruned_cache_index.root)} cache entries"
+    )
 
-    return {
-        "profile": profile,
-        "history": pruned_history,
-        "cache_index": pruned_cache_index,
-        "logs": [log_entry],
-    }
+    return CensusGraphPatch(
+        profile=memory_profile_to_state_profile(profile_doc),
+        history=pruned_history,
+        cache_index=cache_index_for_state(cache_index_doc),
+        logs=[log_entry],
+    ).as_langgraph_update()
 
 
-def memory_write_node(state: CensusState, config: RunnableConfig) -> Dict[str, Any]:
+def memory_write_node(state: CensusState, config: RunnableConfig) -> dict[str, Any]:
     """Write user profile, history, and cache index"""
 
     # Get user_id from config
@@ -92,16 +106,18 @@ def memory_write_node(state: CensusState, config: RunnableConfig) -> Dict[str, A
 
     if not user_id:
         logger.error("User ID is required")
-        return {
-            "error": "user_id is required in config",
-            "logs": ["memory_write: ERROR - user_id missing"],
-        }
+        return CensusGraphPatch(
+            error="user_id is required in config",
+            logs=["memory_write: ERROR - user_id missing"],
+        ).as_langgraph_update()
 
     logger.info(f"Writing user memory for user_id: {user_id}")
 
     # Get profile and history from state
-    profile = state.profile or {}
-    history = state.history or []
+    profile = migrate_user_memory_file(
+        dict(state.profile or {}), fallback_user_id=str(user_id)
+    )
+    history = [JsonMap.model_validate(row) for row in state.history or []]
     cache_index = state.cache_index or {}
     messages = state.messages or []
     intent = state.intent or {}
@@ -126,42 +142,53 @@ def memory_write_node(state: CensusState, config: RunnableConfig) -> Dict[str, A
 
         # 3. Save profile and history
         profile_file = memory_dir / f"user_{user_id}.json"
-        updated_profile["history"] = history
-        updated_profile["user_id"] = user_id
-        updated_profile["last_updated"] = pd.Timestamp.now().isoformat()
+        updated_profile = updated_profile.model_copy(
+            update={
+                "history": history,
+                "user_id": str(user_id),
+                "last_updated": pd.Timestamp.now().isoformat(),
+            }
+        )
+        profile_out = UserMemoryFileV2.model_validate(updated_profile)
 
-        save_success = save_json_file(profile_file, updated_profile)
+        save_success = save_json_file(profile_file, profile_out.model_dump(mode="json"))
         if not save_success:
             logger.error(f"Failed to save profile for user_{user_id}")
-            return {
-                "error": "failed to save profile",
-                "logs": ["memory_write: ERROR - failed to save profile"],
-            }
+            return CensusGraphPatch(
+                error="failed to save profile",
+                logs=["memory_write: ERROR - failed to save profile"],
+            ).as_langgraph_update()
 
         # 4. Save cache index
         cache_index_file = memory_dir / f"cache_index_{user_id}.json"
-        cache_success = save_json_file(cache_index_file, cache_index)
+        cache_index_out = CacheIndexFileV2(entries=JsonMap.model_validate(cache_index))
+        cache_success = save_json_file(
+            cache_index_file, cache_index_out.model_dump(mode="json")
+        )
         if not cache_success:
             logger.error(f"Failed to save cache index for user_{user_id}")
-            return {
-                "error": "failed to save cache index",
-                "logs": ["memory_write: ERROR - failed to save cache index"],
-            }
+            return CensusGraphPatch(
+                error="failed to save cache index",
+                logs=["memory_write: ERROR - failed to save cache index"],
+            ).as_langgraph_update()
 
         # 5. Enforce retention policies
         enforce_retention_policies(profile_file, cache_index_file, user_id)
 
-        log_entry = f"memory_write: saved profile and {len(history)} history entries for user_{user_id}"
+        log_entry = (
+            f"memory_write: saved profile and {len(history)} "
+            f"history entries for user_{user_id}"
+        )
 
-        return {
-            "profile": updated_profile,
-            "cache_index": cache_index,
-            "logs": [log_entry],
-        }
+        return CensusGraphPatch(
+            profile=memory_profile_to_state_profile(profile_out),
+            cache_index=cache_index_for_state(cache_index_out),
+            logs=[log_entry],
+        ).as_langgraph_update()
 
     except Exception as e:
         logger.error(f"Error writing memory for user {user_id}: {str(e)}")
-        return {
-            "error": f"Error writing memory: {str(e)}",
-            "logs": [f"memory_write: ERROR - {str(e)}"],
-        }
+        return CensusGraphPatch(
+            error=f"Error writing memory: {str(e)}",
+            logs=[f"memory_write: ERROR - {str(e)}"],
+        ).as_langgraph_update()

@@ -2,15 +2,16 @@
 Test script for memory_utils.py - testing the fixes you made
 """
 
-from unittest.mock import patch
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
+from src.domain.memory_persistence_contract import UserMemoryFileV2
 from src.services.memory_utils import (
     build_history_record,
-    update_profile,
-    prune_history_by_age,
     enforce_retention_policies,
+    prune_history_by_age,
+    update_profile,
 )
 
 
@@ -53,29 +54,30 @@ def test_build_history_record():
     result = build_history_record(messages, final, intent, geo, plan, user_id)
 
     # Test the result
-    assert isinstance(result, dict), "Result should be a dictionary"
-    assert "timestamp" in result, "Result should contain timestamp"
-    assert result["user_id"] == "test_user", "User ID should match"
-    assert result["question"] == "What is the population of the United States?", (
+    assert "timestamp" in result.root, "Result should contain timestamp"
+    assert result.root["user_id"] == "test_user", "User ID should match"
+    assert result.root["question"] == "What is the population of the United States?", (
         "Question should be extracted"
     )
-    assert result["intent"] == intent, "Intent should be preserved"
-    assert result["geo"] == geo, "Geo should be preserved"
+    assert result.root["intent"] == intent, "Intent should be preserved"
+    assert result.root["geo"] == geo, "Geo should be preserved"
     # The actual function returns years as integers and datasets as actual dataset names
-    assert "2 queries for years" in result["plan_summary"], (
+    plan_summary = result.root["plan_summary"]
+    assert isinstance(plan_summary, str)
+    assert "2 queries for years" in plan_summary, (
         "Plan summary should contain query count"
     )
-    assert "2020" in result["plan_summary"] or "[2020" in result["plan_summary"], (
+    assert "2020" in plan_summary or "[2020" in plan_summary, (
         "Plan summary should contain year 2020"
     )
-    assert "2019" in result["plan_summary"] or ", 2019" in result["plan_summary"], (
+    assert "2019" in plan_summary or ", 2019" in plan_summary, (
         "Plan summary should contain year 2019"
     )
-    assert "acs/acs5" in result["plan_summary"], (
+    assert "acs/acs5" in plan_summary, (
         "Plan summary should contain dataset name"
     )
-    assert result["answer_type"] == "number", "Answer type should be extracted"
-    assert result["success"], "Success should be True when no error"
+    assert result.root["answer_type"] == "number", "Answer type should be extracted"
+    assert result.root["success"], "Success should be True when no error"
 
     print("✅ build_history_record test passed!")
 
@@ -85,7 +87,7 @@ def test_update_profile():
     print("Testing update_profile...")
 
     # Test case 1: Basic profile update with successful query
-    profile = {}
+    profile = UserMemoryFileV2(user_id="test_user")
     intent = {
         "type": "population_query",
         "dataset": "population",
@@ -99,20 +101,20 @@ def test_update_profile():
     result = update_profile(profile, intent, geo, final)
 
     # Test the result
-    assert isinstance(result, dict), "Result should be a dictionary"
-    assert result["default_geo"] == geo, "Default geo should be updated"
-    assert result["last_geo"] == "NYC", "Last geo should be updated"
-    assert result["preferred_dataset"] == "population", (
+    dumped = result.model_dump(mode="json")
+    assert dumped["default_geo"] == geo, "Default geo should be updated"
+    assert dumped["last_geo"] == "NYC", "Last geo should be updated"
+    assert dumped["preferred_dataset"] == "population", (
         "Preferred dataset should be updated"
     )
-    assert "var_aliases" in result, "Variable aliases should be present"
-    assert result["var_aliases"]["population"] == "B01003_001E", (
+    assert "var_aliases" in dumped, "Variable aliases should be present"
+    assert dumped["var_aliases"]["population"] == "B01003_001E", (
         "Variable alias should be set"
     )
-    assert "usage_stats" in result, "Usage stats should be present"
-    assert result["usage_stats"]["total_queries"] == 1, "Total queries should be 1"
-    assert result["usage_stats"]["success_queries"] == 1, "Success queries should be 1"
-    assert result["usage_stats"]["last_query_date"] is not None, (
+    assert "usage_stats" in dumped, "Usage stats should be present"
+    assert dumped["usage_stats"]["total_queries"] == 1, "Total queries should be 1"
+    assert dumped["usage_stats"]["success_queries"] == 1, "Success queries should be 1"
+    assert dumped["usage_stats"]["last_query_date"] is not None, (
         "Last query date should be set"
     )
 
@@ -144,8 +146,8 @@ def test_prune_history_by_age():
     # Test the result
     assert isinstance(result, list), "Result should be a list"
     assert len(result) == 2, "Result should contain 2 entries"
-    assert result[0]["question"] == "New question", "New question should be kept"
-    assert result[1]["question"] == "Current question", (
+    assert result[0].root["question"] == "New question", "New question should be kept"
+    assert result[1].root["question"] == "Current question", (
         "Current question should be kept"
     )
 

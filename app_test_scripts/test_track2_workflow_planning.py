@@ -8,7 +8,14 @@ from app import (
 )
 from src.domain.benchmark_contract import BenchmarkClarificationRequired, BenchmarkResolved
 from src.domain.comparison_plan import ComparisonPlan
-from src.domain.temporal_contract import TemporalClarificationRequired, TemporalResolved
+from src.domain.temporal_contract import (
+    ClarificationOption,
+    ClarificationPrompt,
+    TemporalClarificationRequired,
+    TemporalIntent,
+    TemporalResolved,
+)
+from src.services.benchmark_policy import resolve_benchmark_intent
 from src.services.memory_utils import build_history_record
 from src.state.types import CensusState
 from src.state.workflow_plan import BenchmarkNotApplicable, WorkflowPlan
@@ -20,11 +27,24 @@ from src.workflows.temporal import temporal_node
 CONFIG: RunnableConfig = {"configurable": {"user_id": "test", "thread_id": "test"}}
 
 
-def _state(question: str, plan: WorkflowPlan | None = None, artifacts: dict | None = None) -> CensusState:
+def _state(
+    question: str, plan: WorkflowPlan | None = None, artifacts: dict | None = None
+) -> CensusState:
     return CensusState(
         messages=[{"role": "user", "content": question}],
+        original_query=None,
+        intent=None,
+        geo={},
+        candidates={},
         plan=plan,
         artifacts=artifacts or {},
+        final=None,
+        logs=[],
+        error=None,
+        summary=None,
+        profile={},
+        history=[],
+        cache_index={},
     )
 
 
@@ -116,12 +136,12 @@ def test_comparison_upstream_unresolved_requires_clarification():
     plan = WorkflowPlan(
         temporal=TemporalClarificationRequired(
             reason_code="TEMPORAL_CONFLICT_EXPLICIT_VS_ROLLING",
-            clarification_prompt={
-                "template_id": "temporal.explicit_vs_rolling.v1",
-                "reason_code": "TEMPORAL_CONFLICT_EXPLICIT_VS_ROLLING",
-                "question_text": "choose",
-                "options": [{"option_id": "cancel", "label": "Cancel"}],
-            },
+            clarification_prompt=ClarificationPrompt(
+                template_id="temporal.explicit_vs_rolling.v1",
+                reason_code="TEMPORAL_CONFLICT_EXPLICIT_VS_ROLLING",
+                question_text="choose",
+                options=[ClarificationOption(option_id="cancel", label="Cancel")],
+            ),
         ),
         requires_clarification=True,
     )
@@ -143,18 +163,23 @@ def test_historical_baseline_chain_merges_query_years():
 
 
 def test_historical_baseline_merges_latest_available_with_anchor():
-    from src.domain.temporal_contract import TemporalIntent
-    from src.services.benchmark_policy import resolve_benchmark_intent
-
     benchmark = resolve_benchmark_intent("compare population vs 2019 baseline")
     plan = WorkflowPlan(
         temporal=TemporalResolved(
-            time=TemporalIntent(mode="latest_available", requested_text="compare population"),
+            time=TemporalIntent(
+                mode="latest_available",
+                requested_text="compare population",
+                start_year=None,
+                end_year=None,
+                anchor_year=None,
+            ),
         ),
         benchmark=benchmark,
         requires_clarification=False,
     )
-    result = comparison_node(_state("compare population vs 2019 baseline", plan=plan), CONFIG)
+    result = comparison_node(
+        _state("compare population vs 2019 baseline", plan=plan), CONFIG
+    )
     assert result["plan"].comparison.query_years == [2019, 2023]
 
 
@@ -206,6 +231,8 @@ def test_build_history_record_summarizes_workflow_plan():
         state.plan,
         "user-1",
     )
-    assert "benchmark=historical_baseline" in record["plan_summary"]
-    assert "baseline=2019" in record["plan_summary"]
-    assert "years=[2019]" in record["plan_summary"]
+    plan_summary = record.root["plan_summary"]
+    assert isinstance(plan_summary, str)
+    assert "benchmark=historical_baseline" in plan_summary
+    assert "baseline=2019" in plan_summary
+    assert "years=[2019]" in plan_summary
