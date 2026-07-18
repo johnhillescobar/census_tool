@@ -198,7 +198,7 @@ uv run pytest app_test_scripts/test_e2e_workflows.py -v
 - **PDF Report Generation** - Comprehensive reports with embedded charts and tables
 - **Geographic mapping** - Interactive maps showing geographic data
 - **Advanced Analytics** - Statistical analysis and trend detection
-- **Export to Parquet** - High-performance data formats
+- **Export to Parquet** - Deferred to a separate dependency/design PR; current exports remain CSV, Excel, HTML, charts, and PDF
 - **API endpoint** - Programmatic access to agent capabilities
 
 > **Current Architecture**: The agent-first architecture supports these enhancements through additional tools and agent capabilities. See [ARCHITECTURE.md](app_description/ARCHITECTURE.md) for implementation details.

@@ -76,6 +76,28 @@ Output: test case table with expected TemporalIntent/BenchmarkIntent/ComparisonP
     - Decide one explicit check for “no dependency upgrades during Track 2”.
     - Output: a gate item you run before merge.
 
+# Forward-port verification gates
+
+The PR #36 forward-port is split into small PR-sized checkpoints. Before merging
+each checkpoint, run the gate that matches its touched files:
+
+```bash
+uv run ruff check <touched contract/workflow/test files>
+uv run pytest app_test_scripts/ -m "not integration" -q
+uv run pytest app_test_scripts/test_track2_graph_invoke.py -q
+```
+
+CI enforces the current forward-port Ruff allowlist plus the non-integration and
+graph-smoke pytest gates. Keep the allowlist explicit until the whole repository
+is ready for full-project Ruff enforcement.
+
+## Deferred dependency decision: Parquet
+
+Do not add `pyarrow`, `fastparquet`, or Parquet write paths as part of Track 2
+boundary hardening. Parquet support is still a future export-format decision and
+should be handled in a separate dependency PR with its own storage/API contract,
+runtime size review, and tests.
+
 # Track 2 policy decisions (locked)
 
 1. Default when no temporal phrase is present:

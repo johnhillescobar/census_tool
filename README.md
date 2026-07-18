@@ -384,18 +384,33 @@ Enter your thread ID: main
 ```
 
 ### Advanced Features
-- **Conversation Memory**: Ask follow-up questions like "What about last year?" 
+- **Conversation Memory**: Ask follow-up questions like "What about last year?"
 - **Geographic Flexibility**: Supports place, state, county, and national queries
 - **Intelligent Fallbacks**: Graceful handling of ambiguous or unclear requests
 - **Data Export**: Results saved as CSV files with preview displays
 
 ## 🧪 Testing
 
-The project includes comprehensive test coverage with **all tests passing**:
+The project includes a non-integration test suite plus focused Track 2 graph
+smoke coverage:
 
 ```bash
-# Run all tests
-uv run pytest app_test_scripts/ -v
+# Run the CI-safe suite
+uv run pytest app_test_scripts/ -m "not integration" -q
+
+# Run the Track 2 graph smoke test
+uv run pytest app_test_scripts/test_track2_graph_invoke.py -q
+
+# Run the current forward-port Ruff gate
+uv run ruff check \
+  src/domain/agent_output_contract.py \
+  src/domain/census_client_contract.py \
+  src/domain/census_tool_contract.py \
+  src/domain/memory_persistence_contract.py \
+  src/domain/presentation_contract.py \
+  src/domain/rendered_output_contract.py \
+  src/domain/strict_json.py \
+  src/workflows/graph_patch.py
 
 # Run specific test modules
 uv run pytest app_test_scripts/test_main_app.py -v        # 9/9 passing
@@ -412,6 +427,7 @@ uv run pytest app_test_scripts/test_displays.py -v
 - ✅ **PDF Generation** - Session export with charts and tables
 - ✅ **Dynamic Geography** - Geography enumeration and resolution
 - ✅ **Cache Performance** - Data caching and retrieval optimization
+- ✅ **Track 2 Boundary Smoke** - `test_track2_graph_invoke.py` verifies graph invocation after typed handoff changes
 
 ### Test Evidence
 ```bash
@@ -689,6 +705,7 @@ The agent-based architecture supports dynamic geography discovery and pattern bu
 - **Advanced Analytics** - Statistical analysis and trend detection beyond current capabilities
 - **Geographic Mapping** - Interactive maps showing spatial data distributions
 - **Export Formats** - Parquet and JSON output options (CSV/Excel already supported)
+- **Parquet Dependency Decision** - `pyarrow`/`fastparquet` are deferred to a separate dependency PR with storage/API contract review
 - **Performance Optimization** - Further caching and query optimization for very large datasets
 - **LangChain Upgrade** - Migrate to the next LangChain release (post-`0.3.x`) and update agent execution away from the deprecated `AgentExecutor`
 - **API Endpoint** - RESTful API for programmatic access to agent capabilities

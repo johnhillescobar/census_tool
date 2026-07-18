@@ -63,14 +63,40 @@ jobs:
       - name: Lint with ruff
         run: |
           ruff check \
+            src/domain/agent_output_contract.py \
             src/domain/benchmark_geo_inference.py \
+            src/domain/census_client_contract.py \
+            src/domain/census_tool_contract.py \
+            src/domain/memory_persistence_contract.py \
+            src/domain/presentation_contract.py \
+            src/domain/rendered_output_contract.py \
+            src/domain/strict_json.py \
             src/domain/workflow_acceptance.py \
             src/services/benchmark_geo_inference.py \
             src/services/benchmark_policy.py \
+            src/services/memory_utils.py \
+            src/services/presentation_routing.py \
             src/services/workflow_acceptance_runner.py \
+            src/workflows/benchmark.py \
+            src/workflows/comparison_metrics.py \
+            src/workflows/graph_patch.py \
+            src/workflows/memory.py \
+            src/workflows/output.py \
+            src/workflows/temporal.py \
+            src/api/displays.py \
+            src/clients/pdf_generator.py \
+            app_test_scripts/test_agent_output_contract.py \
             app_test_scripts/test_benchmark_geo_inference.py \
             app_test_scripts/test_benchmark_contract.py \
             app_test_scripts/test_benchmark_workflow_routing.py \
+            app_test_scripts/test_census_query_agent.py \
+            app_test_scripts/test_census_tool_contract.py \
+            app_test_scripts/test_graph_patch_contract.py \
+            app_test_scripts/test_memory_persistence_contract.py \
+            app_test_scripts/test_memory_utils.py \
+            app_test_scripts/test_rendered_output_contract.py \
+            app_test_scripts/test_track2_graph_invoke.py \
+            app_test_scripts/test_track2_workflow_planning.py \
             app_test_scripts/workflow_acceptance_plans.py \
             app_test_scripts/test_workflow_acceptance_plans.py
 
@@ -78,6 +104,10 @@ jobs:
         run: |
           # Exclude integration tests (require API keys and can be flaky in CI)
           pytest app_test_scripts/ -v -m "not integration"
+
+      - name: Graph invoke smoke
+        run: |
+          pytest app_test_scripts/test_track2_graph_invoke.py -v
 
   build:
     runs-on: ubuntu-latest
