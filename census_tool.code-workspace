@@ -15,15 +15,16 @@
   ],
   "settings": {
     "workbench.editor.enablePreview": false,
-    "git.autoRepositoryDetection": "subFolders",
     "git.detectWorktrees": true,
-    "git.repositoryScanMaxDepth": 2,
+    "git.detectWorktreesLimit": 10,
     "git.openRepositoryInParentFolders": "always",
+    "git.autoRepositoryDetection": "subFolders",
+    "git.repositoryScanMaxDepth": 2,
     "git.scanRepositories": [
-      "C:/Users/johnh/Dropbox/Python/census_tool",
-      "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-40-agent-planning-turn",
-      "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-41-validator-harness"
+      ".worktree/census-40-agent-planning-turn",
+      ".worktree/census-41-validator-harness"
     ],
+    "scm.repositories.visible": true,
     "python.testing.pytestArgs": [
       "app_test_scripts",
       "-m",
