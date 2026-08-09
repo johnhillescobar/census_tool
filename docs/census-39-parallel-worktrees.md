@@ -33,6 +33,13 @@ Worktrees live under repo root `.worktree/` (not part of the main index; each ch
 | `.worktree/census-40-agent-planning-turn` | CENSUS-40 | PR #54 merged — dir removed |
 | `.worktree/census-41-validator-harness` | CENSUS-41 | PR #55 merged — removed 2026-08-08 (robocopy + `git worktree remove --force`) |
 
+**Remote feature branches** (pruned 2026-08-08 after `git fetch --prune origin`):
+
+- **Deleted:** `origin/feat/census-40-agent-planning-turn`, `origin/feat/census-41-validator-harness` (merged; remotes removed on GitHub).
+- **Preserved:** `origin/feat/census-42-retire-planner-select` for post-**CENSUS-44** (Wave 4). Local `.worktree/census-42-retire-planner-select` removed; recreate that worktree from this remote after CENSUS-44 merges.
+- **Active worktree:** `.worktree/census-44-agent-clarification` only.
+
+
 ## Parallel vs sequential matrix
 
 | Ticket | Phase | Depends on | Parallel with (same wave) | Rationale |
