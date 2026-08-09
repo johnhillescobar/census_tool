@@ -1,16 +1,8 @@
-{
+﻿{
   "folders": [
     {
       "name": "census_tool (main)",
       "path": "C:/Users/johnh/Dropbox/Python/census_tool"
-    },
-    {
-      "name": "census-40-agent-planning-turn",
-      "path": "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-40-agent-planning-turn"
-    },
-    {
-      "name": "census-41-validator-harness",
-      "path": "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-41-validator-harness"
     }
   ],
   "settings": {
@@ -20,10 +12,7 @@
     "git.openRepositoryInParentFolders": "always",
     "git.autoRepositoryDetection": "subFolders",
     "git.repositoryScanMaxDepth": 2,
-    "git.scanRepositories": [
-      ".worktree/census-40-agent-planning-turn",
-      ".worktree/census-41-validator-harness"
-    ],
+    "git.scanRepositories": [],
     "scm.repositories.visible": true,
     "python.testing.pytestArgs": [
       "app_test_scripts",
