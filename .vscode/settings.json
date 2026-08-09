@@ -11,5 +11,15 @@
     "python.testing.unittestEnabled": false,
     "terminal.integrated.env.linux": {
         "PYTHONPATH": "${workspaceFolder}"
-    }
+    },
+    "git.detectWorktrees": true,
+    "git.detectWorktreesLimit": 10,
+    "git.openRepositoryInParentFolders": "always",
+    "git.autoRepositoryDetection": "subFolders",
+    "git.repositoryScanMaxDepth": 2,
+    "git.scanRepositories": [
+        ".worktree/census-40-agent-planning-turn",
+        ".worktree/census-41-validator-harness"
+    ],
+    "scm.repositories.visible": true
 }
