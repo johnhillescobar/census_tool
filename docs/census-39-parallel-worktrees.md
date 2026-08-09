@@ -8,14 +8,14 @@ Epic **CENSUS-39** implements agent-first grounded planning per [agent-first-gro
 
 | Ticket | Phase | Status | PR |
 |--------|-------|--------|-----|
-| **CENSUS-40** | 1 — Agent planning turn | **Done** | #54 merged |
-| **CENSUS-41** | 2 — Validator harness | **Done** | #55 merged |
-| **CENSUS-44** | 3 — Agent-driven clarification | **Active** | worktree open (Wave 3) |
-| **CENSUS-42** | 4 — Retire planner select | **Active (early)** | worktree open — **depends on 44** |
-| **CENSUS-45** | 5 — Chroma index metadata | Parallel (off critical path) | — |
+| **CENSUS-40** | 1 â€” Agent planning turn | **Done** | #54 merged |
+| **CENSUS-41** | 2 â€” Validator harness | **Done** | #55 merged |
+| **CENSUS-44** | 3 â€” Agent-driven clarification | **Active** | worktree open (Wave 3) |
+| **CENSUS-42** | 4 â€“ Retire planner select | **Pending** | after **CENSUS-44** merges |
+| **CENSUS-45** | 5 â€” Chroma index metadata | Parallel (off critical path) | â€” |
 | **CENSUS-43** | Follow-up: turn-1 table selection | Pending | after 40 |
 
-**Next graph ticket (strict order):** **CENSUS-44**, then CENSUS-42. CENSUS-42 worktree opened early per user request; Phase 4 still depends on agent clarification (44) landing first.
+**Next graph ticket (strict order):** **CENSUS-44**, then CENSUS-42. No CENSUS-42 worktree until 44 lands (Phase 4 depends on agent clarification).
 
 ## Git worktrees
 
@@ -23,34 +23,33 @@ Worktrees live under repo root `.worktree/` (not part of the main index; each ch
 
 | Path | Branch | Ticket | Status |
 |------|--------|--------|--------|
-| `.worktree/census-44-agent-clarification` | `feat/census-44-agent-clarification` | CENSUS-44 | **Active** — branched from `origin/main` @ `84d6abf` |
-| `.worktree/census-42-retire-planner-select` | `feat/census-42-retire-planner-select` | CENSUS-42 | **Active (early)** — branched from `origin/main` @ `84d6abf`; merge after 44 |
+| `.worktree/census-44-agent-clarification` | `feat/census-44-agent-clarification` | CENSUS-44 | **Active** â€” branched from `origin/main` @ `84d6abf` |
 | `.worktree/census-45-chroma-metadata` | `feat/census-45-chroma-metadata` | CENSUS-45 | Create when resuming metadata work |
 
 **Retired worktrees** (merged; removed):
 
 | Path | Ticket | Notes |
 |------|--------|-------|
-| `.worktree/census-40-agent-planning-turn` | CENSUS-40 | PR #54 merged — dir removed |
-| `.worktree/census-41-validator-harness` | CENSUS-41 | PR #55 merged — removed 2026-08-08 (robocopy + `git worktree remove --force`) |
+| `.worktree/census-40-agent-planning-turn` | CENSUS-40 | PR #54 merged â€” dir removed |
+| `.worktree/census-41-validator-harness` | CENSUS-41 | PR #55 merged â€” removed 2026-08-08 (robocopy + `git worktree remove --force`) |
 
 ## Parallel vs sequential matrix
 
 | Ticket | Phase | Depends on | Parallel with (same wave) | Rationale |
 |--------|-------|------------|---------------------------|-----------|
-| **CENSUS-40** | 1 — Agent planning turn after temporal | Doc alignment (done) | **CENSUS-45** | Reorders graph / agent loop (`src/workflows/*`, `census_query_agent.py`). Foundation for phases 2–4. |
-| **CENSUS-45** | 5 — Chroma index metadata | None (index builders) | **CENSUS-40** | Touches `index/build_index_table.py` and catalog metadata; no production graph authority change. Low merge conflict vs graph work if merged early. |
-| **CENSUS-41** | 2 — Validator harness node | **CENSUS-40** (agent plan turn exists) | — | Replaces `geography_node` authority; same workflow files as 40. **Sequential after 40.** |
-| **CENSUS-44** | 3 — Agent-driven clarification | **CENSUS-40**; practically **CENSUS-41** | — | Merges resume/clarify into agent checkpoint flow; overlaps `geography_clarification_resume`, graph routing. **After 41 recommended.** |
-| **CENSUS-42** | 4 — Retire planner select in production | **CENSUS-40–44** | — | Demotes `select_grounded_plan`; must run when agent+validator+clarify paths own decisions. **Last graph phase.** |
-| **CENSUS-43** | Follow-up: turn-1 table selection | **CENSUS-40** | — | Extends phase 1 behavior; same agent/graph surface as 40. **After 40 merges** (or stacked PR). |
+| **CENSUS-40** | 1 â€” Agent planning turn after temporal | Doc alignment (done) | **CENSUS-45** | Reorders graph / agent loop (`src/workflows/*`, `census_query_agent.py`). Foundation for phases 2â€“4. |
+| **CENSUS-45** | 5 â€” Chroma index metadata | None (index builders) | **CENSUS-40** | Touches `index/build_index_table.py` and catalog metadata; no production graph authority change. Low merge conflict vs graph work if merged early. |
+| **CENSUS-41** | 2 â€” Validator harness node | **CENSUS-40** (agent plan turn exists) | â€” | Replaces `geography_node` authority; same workflow files as 40. **Sequential after 40.** |
+| **CENSUS-44** | 3 â€” Agent-driven clarification | **CENSUS-40**; practically **CENSUS-41** | â€” | Merges resume/clarify into agent checkpoint flow; overlaps `geography_clarification_resume`, graph routing. **After 41 recommended.** |
+| **CENSUS-42** | 4 â€” Retire planner select in production | **CENSUS-40â€“44** | â€” | Demotes `select_grounded_plan`; must run when agent+validator+clarify paths own decisions. **Last graph phase.** |
+| **CENSUS-43** | Follow-up: turn-1 table selection | **CENSUS-40** | â€” | Extends phase 1 behavior; same agent/graph surface as 40. **After 40 merges** (or stacked PR). |
 
 ### Waves (recommended)
 
 | Wave | Tickets | Notes |
 |------|---------|--------|
 | **Wave 1** | CENSUS-40, CENSUS-45 | Only pair safe to develop in parallel from `main`. **40 done.** |
-| **Wave 2** | CENSUS-41 | Merge CENSUS-40 first (CENSUS-45 can land anytime in wave 1–2). **41 done.** |
+| **Wave 2** | CENSUS-41 | Merge CENSUS-40 first (CENSUS-45 can land anytime in wave 1â€“2). **41 done.** |
 | **Wave 3** | **CENSUS-44** | Agent clarification on top of validator harness. **Current wave.** |
 | **Wave 4** | CENSUS-42 | Remove score-rank planner from production path. |
 | **Wave 5** | CENSUS-43 | Follow-up polish on turn-1 table selection. |
@@ -63,7 +62,6 @@ Create worktrees from current `main`:
 cd c:\Users\johnh\Dropbox\Python\census_tool
 git fetch origin
 git worktree add .worktree/census-44-agent-clarification -b feat/census-44-agent-clarification origin/main
-git worktree add .worktree/census-42-retire-planner-select -b feat/census-42-retire-planner-select origin/main
 ```
 
 Optional follow-ups (same pattern from updated `main`):

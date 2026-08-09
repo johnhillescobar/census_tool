@@ -1,8 +1,12 @@
-﻿{
+{
   "folders": [
     {
       "name": "census_tool (main)",
       "path": "C:/Users/johnh/Dropbox/Python/census_tool"
+    },
+    {
+      "name": "census-44-agent-clarification",
+      "path": "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-44-agent-clarification"
     }
   ],
   "settings": {
@@ -12,7 +16,9 @@
     "git.openRepositoryInParentFolders": "always",
     "git.autoRepositoryDetection": "subFolders",
     "git.repositoryScanMaxDepth": 2,
-    "git.scanRepositories": [],
+    "git.scanRepositories": [
+      ".worktree/census-44-agent-clarification"
+    ],
     "scm.repositories.visible": true,
     "python.testing.pytestArgs": [
       "app_test_scripts",
