@@ -1,4 +1,4 @@
-{
+﻿{
     "workbench.editor.enablePreview": false,
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
     "python.envFile": "${workspaceFolder}/.env",
@@ -18,8 +18,9 @@
     "git.autoRepositoryDetection": "subFolders",
     "git.repositoryScanMaxDepth": 2,
     "git.scanRepositories": [
-        ".worktree/census-40-agent-planning-turn",
-        ".worktree/census-41-validator-harness"
+        "C:/Users/johnh/Dropbox/Python/census_tool",
+        "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-40-agent-planning-turn",
+        "C:/Users/johnh/Dropbox/Python/census_tool/.worktree/census-41-validator-harness"
     ],
     "scm.repositories.visible": true
 }
