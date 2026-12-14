@@ -18,8 +18,10 @@ chroma/*
 chroma-previous-*/
 chroma-staging/
 
-# .env file
+# Secrets: never commit real env files; .env.example lists the names only
 .env
+.env.*
+!.env.example
 
 # Sketch/experimental files
 sketch*.py
@@ -77,3 +79,6 @@ memory/user_torak.json
 memory/cache_index_torak.json
 memory/user_tuku.json
 memory/cache_index_tuku.json
+
+# Local LangGraph checkpoint DBs hold raw tool output (incl. Census URLs with keys)
+demo_checkpoints.db
