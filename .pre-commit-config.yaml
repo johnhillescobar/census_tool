@@ -1,0 +1,7 @@
+repos:
+  # Blocks commits that contain API keys or other secrets.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+

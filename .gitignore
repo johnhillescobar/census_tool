@@ -12,8 +12,10 @@ chroma/
 chroma/*
 
 
-# .env file
+# Secrets: never commit real env files; .env.example lists the names only
 .env
+.env.*
+!.env.example
 
 # Sketch/experimental files
 sketch*.py
@@ -51,3 +53,6 @@ memos.md
 .DS_Store
 
 logs/
+
+# Local LangGraph checkpoint DBs hold raw tool output (incl. Census URLs with keys)
+demo_checkpoints.db
